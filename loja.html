@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FEIRAX | Gestão de Feiras e Eventos</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Archivo:wght@800;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box} :root{--blue:#0B5CFF;--blue2:#0038A8;--blueL:#EAF1FF;--black:#0A0F1E;--black2:#111827;--bg:#F2F5FB;--card:#fff;--line:#E2E8F0;--txt:#0F172A;--mut:#64748B;--green:#059669;--red:#DC2626;--amber:#D97706;--radius:18px}
+[data-theme="dark"]{--bg:#070B16;--card:#101828;--line:#1E293B;--txt:#F1F5F9;--mut:#94A3B8;--blueL:#16233F}
+body{margin:0;font-family:Inter,system-ui;background:var(--bg);color:var(--txt)}
+button,input,select,textarea{font-family:inherit} a{color:var(--blue)}
+.top{height:62px;background:var(--black);color:#fff;display:flex;align-items:center;gap:12px;padding:0 16px;position:sticky;top:0;z-index:20}
+.logo{font-family:Archivo;font-weight:900;font-size:26px;letter-spacing:-1px}.logo b{color:#3B82F6}.logo i{color:#fff;font-style:normal;font-size:11px;background:var(--blue);padding:3px 7px;border-radius:99px;margin-left:6px;vertical-align:middle}
+.sp{flex:1}.pill{background:#1E293B;padding:8px 12px;border-radius:99px;font-size:13px}.btn{background:var(--blue);color:#fff;border:0;padding:11px 16px;border-radius:12px;font-weight:700;cursor:pointer}.btn:hover{background:var(--blue2)}.btn.ghost{background:var(--blueL);color:var(--blue)}[data-theme="dark"] .btn.ghost{background:#1E293B;color:#fff}.btn.dark{background:#111827;color:#fff}.btn.red{background:#FEE2E2;color:#DC2626}.btn.green{background:#D1FAE5;color:#065F46}.btn.sm{padding:8px 11px;font-size:13px}.btn:disabled{opacity:.5}
+.layout{display:flex;min-height:calc(100vh - 62px)}
+aside{width:260px;background:var(--card);border-right:1px solid var(--line);padding:16px;position:sticky;top:62px;height:calc(100vh - 62px);overflow:auto}
+aside h4{font-size:11px;letter-spacing:1.5px;color:var(--mut);margin:18px 8px 8px;text-transform:uppercase}
+.nav{display:flex;gap:10px;align-items:center;padding:12px;border-radius:12px;cursor:pointer;font-weight:600;font-size:14px;border:1px solid transparent}.nav:hover{background:var(--blueL)}.nav.active{background:var(--black);color:#fff}.nav span{font-size:18px}
+main{flex:1;padding:22px;max-width:1280px;margin:0 auto;width:100%}
+.grid{display:grid;gap:16px}.g4{grid-template-columns:repeat(4,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:1fr 1fr}.g2b{grid-template-columns:1.2fr .8fr}
+@media(max-width:900px){aside{display:none}.g4,.g3,.g2,.g2b{grid-template-columns:1fr 1fr} .top .hideM{display:none}}
+@media(max-width:560px){.g4,.g3,.g2,.g2b{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:0 8px 24px rgba(2,6,23,.05)}
+.card h3{margin:0 0 4px}.mut{color:var(--mut);font-size:13px}.big{font-size:30px;font-weight:900;letter-spacing:-1px;margin:8px 0 2px}.badge{font-size:11px;font-weight:800;padding:5px 9px;border-radius:99px;background:var(--blueL);color:var(--blue);display:inline-block}.badge.green{background:#D1FAE5;color:#065F46}.badge.red{background:#FEE2E2;color:#B91C1C}.badge.amber{background:#FEF3C7;color:#92400E}.badge.black{background:#111827;color:#fff}
+label{font-size:13px;font-weight:700;display:block;margin:14px 0 6px}input,select,textarea{width:100%;padding:12px 13px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--txt);outline:none}input:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px #3B82F633}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.row .auto{flex:0 0 auto}
+table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.6px;padding:10px;border-bottom:1px solid var(--line)}td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:14px}.prodCard{border:1px solid var(--line);border-radius:16px;padding:14px;cursor:pointer;background:var(--card)}.prodCard:hover{border-color:var(--blue);transform:translateY(-1px)}.prodCard.selected{border:2px solid var(--blue);background:var(--blueL)}
+.modalBg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:99;padding:16px}.modalBg.open{display:flex}.modal{background:var(--card);width:100%;max-width:620px;max-height:90vh;overflow:auto;border-radius:20px;padding:20px}
+.toast{position:fixed;right:16px;bottom:16px;background:#111827;color:#fff;padding:14px 16px;border-radius:14px;z-index:999;box-shadow:0 10px 30px rgba(0,0,0,.3);display:none;max-width:340px}.toast.show{display:block}
+.hero{background:linear-gradient(135deg,#020617,#0B5CFF 55%,#0EA5E9);color:#fff;border-radius:22px;padding:22px;position:relative;overflow:hidden}.hero h1{font-family:Archivo;font-size:34px;line-height:.95;margin:0}.hero p{opacity:.9}.statIcon{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:22px;background:var(--blueL)}
+.bar{height:10px;background:var(--line);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--blue)}
+.kpi{display:flex;gap:12px;align-items:flex-start}
+input[type=checkbox]{width:auto}
+@media(max-width:700px){.top{flex-wrap:wrap;height:auto;padding:10px}}
+</style>
+</head>
+<body data-theme="light">
+<header class="top">
+<div class="logo">FEIRA<b>X</b><i>PRO</i></div>
+<div class="pill hideM" id="eventPill">☕ Nenhum evento selecionado</div>
+<div class="sp"></div>
+<select id="globalEvent" style="width:220px" class="hideM"><option value="">Todos os eventos</option></select>
+<button class="btn ghost sm" onclick="toggleTheme()">🌙 / ☀️ Tema</button>
+<button class="btn sm" id="authBtn" onclick="openModal('authModal')">👤 Entrar</button>
+<button class="btn dark sm hideM" onclick="openModal('configModal')">⚙️ Supabase</button>
+</header>
+
+<div class="layout">
+<aside>
+<h4>Menu Principal</h4>
+<div class="nav active" data-page="dashboard" onclick="go('dashboard',this)"><span>📊</span> Dashboard</div>
+<div class="nav" data-page="pdv" onclick="go('pdv',this)"><span>🛒</span> PDV - Vendas</div>
+<div class="nav" data-page="comandas" onclick="go('comandas',this)"><span>🧾</span> Comandas / Fiados</div>
+<div class="nav" data-page="eventos" onclick="go('eventos',this)"><span>🎪</span> Eventos</div>
+<div class="nav" data-page="produtos" onclick="go('produtos',this)"><span>🧀</span> Produtos</div>
+<div class="nav" data-page="clientes" onclick="go('clientes',this)"><span>👥</span> Clientes</div>
+<div class="nav" data-page="despesas" onclick="go('despesas',this)"><span>💸</span> Despesas</div>
+<h4>Gestão</h4>
+<div class="nav" data-page="relatorios" onclick="go('relatorios',this)"><span>📈</span> Relatórios</div>
+<div class="nav" data-page="backup" onclick="go('backup',this)"><span>💾</span> Backup</div>
+<div class="nav" data-page="config" onclick="go('config',this)"><span>⚙️</span> Configurações</div>
+<div class="card" style="margin-top:18px;background:#0B5CFF;color:#fff;border:0">
+<b>☕ Feira de Produtos Coloniais</b><p style="font-size:13px;opacity:.9;line-height:1.5">Café, queijos, doces, salames, mel e bebidas. Venda rápido no PDV e controle fiado sem perder dinheiro.</p>
+<button class="btn" style="background:#fff;color:#0B5CFF;width:100%" onclick="go('pdv',document.querySelector('[data-page=pdv]'))">Abrir PDV →</button>
+</div>
+<p class="mut" id="demoNotice" style="font-size:12px;line-height:1.6">Modo DEMO ativo. Conecte o Supabase e faça login para salvar na nuvem.</p>
+</aside>
+
+<main>
+<!-- DASHBOARD -->
+<section id="page-dashboard">
+<div class="hero"><div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap"><div><p style="margin:0;opacity:.8;font-weight:700">☕ 🧀 🍯 FEIRAX • GESTÃO DE FEIRAS</p><h1>VENDA MAIS<br>NA SUA FEIRA.</h1><p>Controle eventos, estoque, comandas, fiados e lucro em um só lugar.</p><div class="row"><button class="btn" style="background:#fff;color:#111" onclick="go('pdv',document.querySelector('[data-page=pdv]'))">🛒 Abrir PDV</button><button class="btn dark" onclick="openModal('eventoModal')">+ Novo Evento</button></div></div><div style="background:rgba(255,255,255,.14);border-radius:18px;padding:16px;min-width:240px"><b>🎯 Evento ativo</b><div id="heroEvent" class="mut" style="color:#fff">Selecione um evento</div><div style="font-size:36px;font-weight:900;margin:8px 0" id="heroTotal">R$ 0,00</div><div class="mut" style="color:#fff">Faturamento do evento selecionado</div></div></div></div>
+
+<div class="grid g4" style="margin-top:16px">
+<div class="card kpi"><div class="statIcon">💰</div><div><div class="mut">Total de Vendas</div><div class="big" id="kVendas">R$ 0</div><div class="mut" id="kQtd">0 vendas</div></div></div>
+<div class="card kpi"><div class="statIcon">✅</div><div><div class="mut">Total Recebido</div><div class="big" id="kRecebido" style="color:var(--green)">R$ 0</div><div class="mut">Pago / quitado</div></div></div>
+<div class="card kpi"><div class="statIcon">⏳</div><div><div class="mut">Total em Aberto</div><div class="big" id="kAberto" style="color:var(--amber)">R$ 0</div><div class="mut" id="kPend">0 comandas pendentes</div></div></div>
+<div class="card kpi"><div class="statIcon">📉</div><div><div class="mut">Despesas • Lucro</div><div class="big" id="kLucro">R$ 0</div><div class="mut" id="kDesp">Despesas R$ 0</div></div></div>
+</div>
+
+<div class="grid g2" style="margin-top:16px">
+<div class="card"><h3>📊 Vendas por Evento</h3><p class="mut">Faturamento de cada evento</p><div id="chartEventos"></div></div>
+<div class="card"><h3>🏆 Produtos Mais Vendidos</h3><p class="mut">Top produtos por quantidade</p><div id="topProdutos"></div></div>
+</div>
+
+<div class="grid g2b" style="margin-top:16px">
+<div class="card"><h3>🧾 Comandas Recentes / Pendentes</h3><div class="tablewrap"><table><thead><tr><th>Cliente</th><th>Evento</th><th>Total</th><th>Saldo</th><th>Status</th><th></th></tr></thead><tbody id="dashComandas"></tbody></table></div></div>
+<div class="card"><h3>⚠️ Estoque Baixo</h3><p class="mut">Produtos com 5 ou menos em estoque</p><div id="estoqueBaixo"></div><h3 style="margin-top:16px">📅 Próximos Eventos</h3><div id="listaEventosDash"></div></div>
+</div>
+</section>
+
+<!-- PDV -->
+<section id="page-pdv" style="display:none">
+<div class="row"><h2 style="margin:0">🛒 PDV - Ponto de Venda</h2><span class="badge" id="pdvStatus">Selecione o evento</span></div>
+<p class="mut">Selecione o evento, clique no produto, ajuste a quantidade e finalize. O estoque baixa sozinho.</p>
+<div class="grid g2b">
+<div class="card">
+<label>Evento *</label><select id="pdvEvento" onchange="renderPDV()"></select>
+<label>Buscar produto</label><input id="pdvBusca" placeholder="Ex: café, queijo, doce..." oninput="renderPDV()">
+<label>Categoria</label><select id="pdvCat" onchange="renderPDV()"><option value="">Todas</option><option>Café</option><option>Queijos</option><option>Doces</option><option>Salames e embutidos</option><option>Mel</option><option>Bebidas</option><option>Refrigerantes</option><option>Alimentos</option><option>Espetinhos</option><option>Artesanato</option><option>Outros produtos</option></select>
+<div class="grid g2" id="pdvProdutos" style="margin-top:14px"></div>
+</div>
+<div class="card">
+<h3>🧾 Carrinho / Comanda</h3>
+<label>Cliente (opcional p/ venda à vista, obrigatório p/ fiado)</label><select id="pdvCliente"><option value="">Cliente avulso / sem cadastro</option></select>
+<div id="carrinho"></div>
+<div class="row"><div><label>Desconto R$</label><input type="number" id="pdvDesconto" value="0" min="0" step="0.01" oninput="renderCarrinho()"></div><div><label>Valor pago agora R$</label><input type="number" id="pdvPago" value="0" min="0" step="0.01"></div></div>
+<label>Forma de pagamento</label><select id="pdvForma"><option>Dinheiro</option><option>Pix</option><option>Cartão Débito</option><option>Cartão Crédito</option><option>Fiado / Comanda</option></select>
+<div style="background:var(--blueL);border-radius:14px;padding:14px;margin-top:14px"><div class="row"><span>Subtotal</span><b id="pdvSub">R$ 0,00</b></div><div class="row"><span>Desconto</span><b id="pdvDescTxt">R$ 0,00</b></div><div class="row" style="font-size:20px"><span>Total</span><b id="pdvTotal">R$ 0,00</b></div></div>
+<div class="row" style="margin-top:12px"><button class="btn green" onclick="finalizarVenda(true)">✅ Finalizar e Pagar</button><button class="btn dark" onclick="finalizarVenda(false)">🧾 Deixar em Aberto / Fiado</button></div>
+<button class="btn ghost" style="width:100%;margin-top:8px" onclick="limparCarrinho()">Limpar carrinho</button>
+<p class="mut">Se deixar em aberto, vira comanda. Se pagar parcial, o resto fica pendente. Se pagar tudo, fica quitada.</p>
+</div>
+</div>
+</section>
+
+<!-- COMANDAS -->
+<section id="page-comandas" style="display:none">
+<h2>🧾 Comandas / Fiados</h2>
+<div class="card"><div class="row"><input id="fComanda" placeholder="Buscar cliente, código..." oninput="renderComandas()"><select id="fComandaStatus" onchange="renderComandas()"><option value="">Todos status</option><option value="aberta">Abertas</option><option value="parcial">Parcialmente pagas</option><option value="quitada">Quitadas</option></select><select id="fComandaEvento" onchange="renderComandas()"><option value="">Todos eventos</option></select></div>
+<div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>Código</th><th>Cliente</th><th>Evento</th><th>Data</th><th>Total</th><th>Pago</th><th>Saldo</th><th>Status</th><th>Ação</th></tr></thead><tbody id="tbComandas"></tbody></table></div></div>
+<div class="card" style="margin-top:16px"><h3>💸 Registrar Pagamento / Recebimento</h3><div class="row"><select id="pagComanda"></select><input type="number" id="pagValor" placeholder="Valor recebido R$"><select id="pagForma"><option>Dinheiro</option><option>Pix</option><option>Cartão</option></select><button class="btn green auto" onclick="registrarPagamento()">Registrar Pagamento</button></div><p class="mut">Ex: comanda R$ 100, paga R$ 40 → saldo fica R$ 60. O histórico fica salvo.</p></div>
+</section>
+
+<!-- EVENTOS -->
+<section id="page-eventos" style="display:none">
+<div class="row"><h2>🎪 Eventos</h2><button class="btn auto" onclick="limparModalEvento();openModal('eventoModal')">+ Novo Evento</button></div>
+<div class="grid g3" id="listaEventos"></div>
+</section>
+
+<!-- PRODUTOS -->
+<section id="page-produtos" style="display:none">
+<div class="row"><h2>🧀 Produtos</h2><button class="btn auto" onclick="limparModalProduto();openModal('produtoModal')">+ Novo Produto</button></div>
+<div class="card"><div class="row"><input id="fProd" placeholder="Buscar produto..." oninput="renderProdutos()"><select id="fProdEvento" onchange="renderProdutos()"><option value="">Todos eventos</option></select><select id="fProdCat" onchange="renderProdutos()"><option value="">Todas categorias</option><option>Café</option><option>Queijos</option><option>Doces</option><option>Salames e embutidos</option><option>Mel</option><option>Bebidas</option><option>Refrigerantes</option><option>Alimentos</option><option>Espetinhos</option><option>Artesanato</option><option>Outros produtos</option></select></div>
+<div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>Produto</th><th>Categoria</th><th>Evento</th><th>Preço</th><th>Custo</th><th>Estoque</th><th>Status</th><th>Ações</th></tr></thead><tbody id="tbProdutos"></tbody></table></div></div>
+</section>
+
+<!-- CLIENTES -->
+<section id="page-clientes" style="display:none">
+<div class="row"><h2>👥 Clientes</h2><button class="btn auto" onclick="limparModalCliente();openModal('clienteModal')">+ Novo Cliente</button></div>
+<div class="grid g3" id="listaClientes"></div>
+</section>
+
+<!-- DESPESAS -->
+<section id="page-despesas" style="display:none">
+<div class="row"><h2>💸 Despesas</h2><button class="btn auto" onclick="openModal('despesaModal')">+ Nova Despesa</button></div>
+<div class="card"><div class="tablewrap"><table><thead><tr><th>Despesa</th><th>Evento</th><th>Categoria</th><th>Data</th><th>Valor</th><th>Ação</th></tr></thead><tbody id="tbDespesas"></tbody></table></div></div>
+</section>
+
+<!-- RELATÓRIOS -->
+<section id="page-relatorios" style="display:none">
+<h2>📈 Relatórios por Evento</h2>
+<div class="card"><div class="row"><select id="relEvento" onchange="renderRelatorios()"></select><button class="btn ghost auto" onclick="exportCSV()">⬇️ Exportar CSV</button><button class="btn dark auto" onclick="window.print()">🖨️ Imprimir / PDF</button></div><div id="relConteudo" style="margin-top:16px"></div><div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>Data</th><th>Cliente</th><th>Itens</th><th>Total</th><th>Pago</th><th>Saldo</th><th>Status</th></tr></thead><tbody id="tbRelVendas"></tbody></table></div></div>
+</section>
+
+<!-- BACKUP -->
+<section id="page-backup" style="display:none">
+<h2>💾 Backup e Restauração</h2>
+<div class="grid g2"><div class="card"><h3>Exportar</h3><p class="mut">Baixa todos os dados em JSON.</p><button class="btn" onclick="exportJSON()">⬇️ Baixar Backup JSON</button></div>
+<div class="card"><h3>Importar / Restaurar</h3><p class="mut">Valida antes de importar. Pede confirmação.</p><input type="file" id="importFile" accept=".json"><button class="btn dark" style="margin-top:10px" onclick="importJSON()">📥 Importar Backup</button></div></div>
+</section>
+
+<!-- CONFIG -->
+<section id="page-config" style="display:none">
+<h2>⚙️ Configurações / Supabase</h2>
+<div class="card">
+<p class="mut">Cole sua Project URL e Publishable/Anon Key do Supabase. Execute o arquivo <b>banco_supabase.sql</b> no SQL Editor do seu painel antes de conectar.</p>
+<label>Supabase Project URL</label><input id="cfgUrl" placeholder="https://spfxgcheumlxstmamprd.supabase.co">
+<label>Supabase Publishable / Anon Key</label><input id="cfgKey" sb_publishable_Sh_etaEzCPWy5Rj5NNXZtQ_3vh5oUA-">
+<div class="row" style="margin-top:12px">
+  <button class="btn" onclick="salvarConfig()">💾 Salvar e Conectar</button>
+  <button class="btn ghost" onclick="testarConexao()">🔌 Testar Conexão</button>
+</div>
+<div id="cfgStatus" class="mut" style="margin-top:10px"></div>
+</div>
+<div class="card" style="margin-top:16px"><h3>🎨 Aparência</h3><button class="btn ghost" onclick="toggleTheme()">Alternar Tema Claro / Escuro</button><p class="mut">Tema salvo só no seu navegador.</p></div>
+</section>
+</main>
+</div>
+
+<!-- MODAIS -->
+<div class="modalBg" id="authModal"><div class="modal"><h3>👤 Entrar / Cadastrar</h3><p class="mut">Com Supabase conectado, cria conta com e-mail e senha. Sem Supabase, entra em modo local DEMO.</p><label>E-mail</label><input id="authEmail" placeholder="voce@email.com"><label>Senha</label><input id="authSenha" type="password" placeholder="Mínimo 6 caracteres"><div class="row" style="margin-top:14px"><button class="btn" onclick="authLogin()">Entrar</button><button class="btn dark" onclick="authSignup()">Cadastrar</button><button class="btn ghost" onclick="closeModal('authModal')">Fechar</button></div><button class="btn red sm" style="margin-top:10px" onclick="logout()">Sair / Logout</button><p class="mut" id="authMsg"></p></div></div>
+<div class="modalBg" id="configModal"><div class="modal"><h3>⚙️ Conectar Supabase</h3><p class="mut">Vá em Configurações para colar URL e Key do seu projeto.</p><button class="btn" onclick="closeModal('configModal');go('config',document.querySelector('[data-page=config]'))">Ir para Configurações</button></div></div>
+
+<div class="modalBg" id="eventoModal"><div class="modal"><h3>🎪 Novo / Editar Evento</h3><input type="hidden" id="evId"><label>Nome *</label><input id="evNome" placeholder="Festa Junina — 20/07"><div class="row"><div><label>Início</label><input id="evInicio" type="date"></div><div><label>Término</label><input id="evFim" type="date"></div></div><label>Local</label><input id="evLocal" placeholder="Praça central, salão..."><label>Descrição</label><textarea id="evDesc" rows="3"></textarea><label>Status</label><select id="evStatus"><option>planejado</option><option>em andamento</option><option>finalizado</option></select><div class="row" style="margin-top:14px"><button class="btn" onclick="salvarEvento()">Salvar Evento</button><button class="btn ghost" onclick="closeModal('eventoModal')">Cancelar</button></div></div></div>
+
+<div class="modalBg" id="produtoModal"><div class="modal"><h3>🧀 Novo / Editar Produto</h3><input type="hidden" id="prId"><label>Evento *</label><select id="prEvento"></select><label>Nome *</label><input id="prNome" placeholder="Café colonial 500g"><label>Categoria</label><select id="prCat"><option>Café</option><option>Queijos</option><option>Doces</option><option>Salames e embutidos</option><option>Mel</option><option>Bebidas</option><option>Refrigerantes</option><option>Alimentos</option><option>Espetinhos</option><option>Artesanato</option><option>Outros produtos</option></select><label>Descrição</label><input id="prDesc"><div class="row"><div><label>Preço venda R$ *</label><input id="prPreco" type="number" step="0.01"></div><div><label>Custo R$</label><input id="prCusto" type="number" step="0.01"></div></div><div class="row"><div><label>Estoque *</label><input id="prEstoque" type="number"></div><div><label>Unidade</label><select id="prUn"><option>un</option><option>kg</option><option>L</option><option>pacote</option><option>pote</option><option>caixa</option></select></div></div><label>Código</label><input id="prCodigo" placeholder="Ex: CAF-001"><label>Status</label><select id="prAtivo"><option value="true">Ativo</option><option value="false">Inativo</option></select><div class="row" style="margin-top:14px"><button class="btn" onclick="salvarProduto()">Salvar Produto</button><button class="btn ghost" onclick="closeModal('produtoModal')">Cancelar</button></div></div></div>
+
+<div class="modalBg" id="clienteModal"><div class="modal"><h3>👥 Novo / Editar Cliente</h3><input type="hidden" id="clId"><label>Nome completo *</label><input id="clNome" placeholder="Geremy Silva"><label>Telefone</label><input id="clFone" placeholder="(41) 99999-9999"><label>E-mail</label><input id="clEmail" placeholder="opcional"><label>Observações</label><textarea id="clObs" rows="2"></textarea><div class="row" style="margin-top:14px"><button class="btn" onclick="salvarCliente()">Salvar Cliente</button><button class="btn ghost" onclick="closeModal('clienteModal')">Cancelar</button></div></div></div>
+
+<div class="modalBg" id="despesaModal"><div class="modal"><h3>💸 Nova Despesa</h3><input type="hidden" id="deId"><label>Evento *</label><select id="deEvento"></select><label>Nome *</label><input id="deNome" placeholder="Aluguel de espaço"><label>Categoria</label><select id="deCat"><option>Aluguel de espaço</option><option>Compra de mercadorias</option><option>Transporte</option><option>Funcionários</option><option>Alimentação</option><option>Materiais</option><option>Outros</option></select><div class="row"><div><label>Valor R$ *</label><input id="deValor" type="number" step="0.01"></div><div><label>Data</label><input id="deData" type="date"></div></div><label>Descrição</label><textarea id="deDesc" rows="2"></textarea><div class="row" style="margin-top:14px"><button class="btn" onclick="salvarDespesa()">Salvar Despesa</button><button class="btn ghost" onclick="closeModal('despesaModal')">Cancelar</button></div></div></div>
+
+<div class="modalBg" id="detalheModal"><div class="modal"><div id="detalheConteudo"></div><button class="btn ghost" style="margin-top:12px" onclick="closeModal('detalheModal')">Fechar</button></div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= CONFIG / ESTADO ================= */
+let supabaseClient=null, currentUser=null, useSupabase=false;
+let DB={eventos:[],produtos:[],clientes:[],comandas:[],pagamentos:[],despesas:[]};
+let carrinho=[], selectedEventId=localStorage.getItem('feirax_event')||'';
+
+const fmt=v=>'R$ '+(Number(v)||0).toLocaleString('pt-BR',{minimumFractionDigits:2});
+const esc=s=>String(s??'').replace(/</g,'&lt;');
+function toast(m){let t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3500)}
+function toggleTheme(){let b=document.body;b.dataset.theme=b.dataset.theme==='dark'?'light':'dark';localStorage.setItem('feirax_theme',b.dataset.theme)}
+if(localStorage.getItem('feirax_theme'))document.body.dataset.theme=localStorage.getItem('feirax_theme');
+function go(page,el){document.querySelectorAll('main section').forEach(s=>s.style.display='none');document.getElementById('page-'+page).style.display='block';document.querySelectorAll('.nav').forEach(n=>n.classList.remove('active'));if(el)el.classList.add('active');if(page==='dashboard')renderDashboard();if(page==='pdv')renderPDV();if(page==='comandas')renderComandas();if(page==='eventos')renderEventos();if(page==='produtos')renderProdutos();if(page==='clientes')renderClientes();if(page==='despesas')renderDespesas();if(page==='relatorios')renderRelatorios();window.scrollTo(0,0)}
+function openModal(id){document.getElementById(id).classList.add('open')}
+function closeModal(id){document.getElementById(id).classList.remove('open')}
+function uid(){return 'id_'+Date.now()+'_'+Math.random().toString(36).slice(2,7)}
+function today(){return new Date().toISOString().slice(0,10)}
+function selEvent(){return DB.eventos.find(e=>e.id===(document.getElementById('globalEvent')?.value||selectedEventId))||null}
+
+/* ================= SUPABASE ================= */
+function initSupabase(){
+  let u=localStorage.getItem('feirax_url'), k=localStorage.getItem('feirax_key');
+  if(u && k && window.supabase){
+    try{
+      supabaseClient=window.supabase.createClient(u,k);
+      useSupabase=true;
+      checkSession();
+    }catch(e){
+      useSupabase=false;
+    }
+  }
+}
+
+async function checkSession(){
+  if(!supabaseClient) return;
+  let {data} = await supabaseClient.auth.getSession();
+  currentUser = data?.session?.user || null;
+  updateAuthBtn();
+  if(currentUser){
+    await loadAllFromSupabase();
+  } else {
+    seedDemo();
+    renderAll();
+  }
+}
+
+function updateAuthBtn(){
+  document.getElementById('authBtn').textContent = currentUser 
+    ? ('👤 '+currentUser.email.split('@')[0]+' • Sair') 
+    : (useSupabase ? '👤 Entrar' : '👤 Entrar / DEMO');
+  document.getElementById('demoNotice').textContent = currentUser 
+    ? '✅ Conectado na nuvem (' + currentUser.email + ')' 
+    : 'Modo DEMO ativo. Conecte o Supabase e faça login para salvar na nuvem.';
+}
+
+function salvarConfig(){
+  let u=document.getElementById('cfgUrl').value.trim(), k=document.getElementById('cfgKey').value.trim();
+  if(!u||!k) return toast('Preencha URL e Key');
+  localStorage.setItem('feirax_url',u);
+  localStorage.setItem('feirax_key',k);
+  initSupabase();
+  document.getElementById('cfgStatus').textContent='Salvo! Testando conexão...';
+  testarConexao();
+}
+
+async function testarConexao(){
+  if(!supabaseClient) return document.getElementById('cfgStatus').textContent='Conecte primeiro.';
+  let {error} = await supabaseClient.from('eventos').select('id').limit(1);
+  document.getElementById('cfgStatus').textContent = error 
+    ? ('Erro: '+error.message+' - Verifique se executou o arquivo banco_supabase.sql no SQL Editor.') 
+    : '✅ Conectado ao Supabase! Tabelas verificadas.';
+  if(!error && currentUser) await loadAllFromSupabase();
+}
+
+/* Carrega tudo do Supabase */
+async function loadAllFromSupabase(){
+  if(!supabaseClient || !currentUser) return;
+  let [e,p,c,co,pa,d] = await Promise.all(
+    ['eventos','produtos','clientes','comandas','pagamentos','despesas'].map(t =>
+      supabaseClient.from(t).select('*').order('created_at',{ascending:false})
+    )
+  );
+  DB.eventos = (e.data||[]).map(x=>({id:x.id,nome:x.nome,inicio:x.data_inicio,fim:x.data_fim,local:x.local,desc:x.descricao,status:x.status}));
+  DB.produtos = (p.data||[]).map(x=>({id:x.id,evento_id:x.evento_id,nome:x.nome,cat:x.categoria,desc:x.descricao,preco:+x.preco,custo:+x.custo,estoque:+x.estoque,un:x.unidade,codigo:x.codigo,ativo:x.ativo}));
+  DB.clientes = (c.data||[]).map(x=>({id:x.id,nome:x.nome,fone:x.telefone,email:x.email,obs:x.observacoes}));
+  DB.comandas = (co.data||[]).map(x=>({id:x.id,evento_id:x.evento_id,cliente_id:x.cliente_id,cliente:x.cliente_nome||'Avulso',codigo:x.codigo,data:x.data,itens:x.itens||[],total:+x.total,pago:+x.pago,saldo:+x.saldo,status:x.status,forma:x.forma,desconto:+x.desconto}));
+  DB.pagamentos = (pa.data||[]).map(x=>({id:x.id,comanda_id:x.comanda_id,valor:+x.valor,forma:x.forma,data:x.data}));
+  DB.despesas = (d.data||[]).map(x=>({id:x.id,evento_id:x.evento_id,nome:x.nome,cat:x.categoria,valor:+x.valor,data:x.data,desc:x.descricao}));
+  
+  if(!DB.eventos.find(ev => ev.id === selectedEventId)){
+    selectedEventId = DB.eventos[0]?.id || '';
+  }
+  renderAll();
+  toast('✅ Dados carregados do Supabase');
+}
+
+async function sbInsert(table,row){
+  if(!useSupabase || !currentUser || !supabaseClient) return null;
+  let {data,error} = await supabaseClient.from(table).insert([{...row,user_id:currentUser.id}]).select().single();
+  if(error){ toast('Erro Supabase: '+error.message); return null; }
+  return data;
+}
+async function sbUpdate(table,id,row){
+  if(!useSupabase || !currentUser || !supabaseClient) return;
+  let {error} = await supabaseClient.from(table).update(row).eq('id',id).eq('user_id',currentUser.id);
+  if(error) toast('Erro: '+error.message);
+}
+async function sbDelete(table,id){
+  if(!useSupabase || !currentUser || !supabaseClient) return;
+  let {error} = await supabaseClient.from(table).delete().eq('id',id).eq('user_id',currentUser.id);
+  if(error) toast('Erro: '+error.message);
+}
+
+/* Auth */
+async function authLogin(){
+  let em=document.getElementById('authEmail').value, ps=document.getElementById('authSenha').value;
+  if(!useSupabase){
+    currentUser={email:em||'demo@feirax'};
+    updateAuthBtn(); closeModal('authModal');
+    return toast('Modo DEMO local - conecte Supabase para salvar na nuvem');
+  }
+  let {data,error} = await supabaseClient.auth.signInWithPassword({email:em,password:ps});
+  if(error) return document.getElementById('authMsg').textContent=error.message;
+  currentUser=data.user;
+  closeModal('authModal');
+  updateAuthBtn();
+  await loadAllFromSupabase();
+}
+async function authSignup(){
+  let em=document.getElementById('authEmail').value, ps=document.getElementById('authSenha').value;
+  if(!useSupabase) return toast('Conecte o Supabase primeiro para cadastrar.');
+  let {data,error} = await supabaseClient.auth.signUp({email:em,password:ps});
+  if(error) return document.getElementById('authMsg').textContent=error.message;
+  document.getElementById('authMsg').textContent='Conta criada! Se a confirmação de e-mail estiver ativa no Supabase, verifique sua caixa de entrada ou faça login.';
+  toast('Conta criada!');
+}
+async function logout(){
+  if(supabaseClient) await supabaseClient.auth.signOut();
+  currentUser=null;
+  DB={eventos:[],produtos:[],clientes:[],comandas:[],pagamentos:[],despesas:[]};
+  updateAuthBtn();
+  seedDemo();
+  renderAll();
+  toast('Você saiu.');
+}
+
+/* ================= DADOS DEMO ================= */
+function seedDemo(){
+  if(DB.eventos.length || currentUser) return;
+  let e1=uid(), e2=uid();
+  DB.eventos=[
+    {id:e1,nome:'Festa Junina — 20/07',inicio:'2026-07-20',fim:'2026-07-20',local:'Praça Central',desc:'DEMO - Festa junina da cidade',status:'em andamento'},
+    {id:e2,nome:'Feira de Produtos Coloniais',inicio:'2026-08-02',fim:'2026-08-03',local:'Salão Paroquial',desc:'DEMO - Café, queijos e doces',status:'planejado'}
+  ];
+  DB.produtos=[
+    {id:uid(),evento_id:e1,nome:'Refrigerante 350ml',cat:'Refrigerantes',desc:'',preco:6,custo:3,estoque:120,un:'un',codigo:'REF-001',ativo:true},
+    {id:uid(),evento_id:e1,nome:'Espetinho de Frango',cat:'Espetinhos',desc:'',preco:12,custo:6,estoque:80,un:'un',codigo:'ESP-001',ativo:true},
+    {id:uid(),evento_id:e1,nome:'Doce de Leite Pote',cat:'Doces',desc:'',preco:15,custo:7,estoque:50,un:'pote',codigo:'DOC-001',ativo:true},
+    {id:uid(),evento_id:e2,nome:'Café Colonial 500g',cat:'Café',desc:'',preco:32,custo:18,estoque:40,un:'pacote',codigo:'CAF-001',ativo:true},
+    {id:uid(),evento_id:e2,nome:'Queijo Colonial 1kg',cat:'Queijos',desc:'',preco:58,custo:32,estoque:25,un:'kg',codigo:'QUE-001',ativo:true},
+    {id:uid(),evento_id:e2,nome:'Mel Puro 500g',cat:'Mel',desc:'',preco:28,custo:14,estoque:30,un:'pote',codigo:'MEL-001',ativo:true}
+  ];
+  let cl=uid();
+  DB.clientes=[{id:cl,nome:'Geremy (DEMO)',fone:'(41) 99999-9999',email:'',obs:'Cliente de exemplo'}];
+  let com={id:uid(),evento_id:e1,cliente_id:cl,cliente:'Geremy (DEMO)',codigo:'CMD-001',data:today(),itens:[{nome:'Refrigerante 350ml',qtd:2,preco:6},{nome:'Espetinho de Frango',qtd:1,preco:12},{nome:'Doce de Leite Pote',qtd:2,preco:15}],total:54,pago:0,saldo:54,status:'aberta',forma:'Fiado / Comanda',desconto:0};
+  DB.comandas=[com];
+  DB.despesas=[{id:uid(),evento_id:e1,nome:'Aluguel de espaço',cat:'Aluguel de espaço',valor:300,data:today(),desc:'DEMO'}];
+  selectedEventId=e1;
+}
+
+/* ================= RENDER GERAL ================= */
+function filteredComandas(){let ev=document.getElementById('globalEvent').value;return DB.comandas.filter(c=>!ev||c.evento_id===ev)}
+function filteredDespesas(){let ev=document.getElementById('globalEvent').value;return DB.despesas.filter(d=>!ev||d.evento_id===ev)}
+function refreshSelects(){
+  let evOpts=DB.eventos.map(e=>`<option value="${e.id}">${esc(e.nome)}</option>`).join('');
+  ['globalEvent','pdvEvento','fComandaEvento','fProdEvento','relEvento','prEvento','deEvento'].forEach(id=>{
+    let el=document.getElementById(id); if(!el) return;
+    let cur=el.value;
+    let all=(id==='globalEvent'||id.startsWith('f')||id==='relEvento')?'<option value="">Todos os eventos</option>':'';
+    el.innerHTML=all+evOpts;
+    if(cur && DB.eventos.some(e=>e.id===cur)) el.value=cur;
+  });
+  document.getElementById('pdvEvento').value=selectedEventId||DB.eventos[0]?.id||'';
+  document.getElementById('globalEvent').value=selectedEventId||'';
+  let clOpts=DB.clientes.map(c=>`<option value="${c.id}">${esc(c.nome)}</option>`).join('');
+  document.getElementById('pdvCliente').innerHTML='<option value="">Cliente avulso / sem cadastro</option>'+clOpts;
+  let ev=selEvent();
+  document.getElementById('eventPill').textContent=ev?('🎪 '+ev.nome):'☕ Nenhum evento selecionado';
+  document.getElementById('heroEvent').textContent=ev?ev.nome:'Selecione um evento';
+}
+function renderAll(){refreshSelects();renderDashboard();renderPDV();renderComandas();renderEventos();renderProdutos();renderClientes();renderDespesas();renderRelatorios()}
+document.getElementById('globalEvent').addEventListener('change',e=>{selectedEventId=e.target.value;localStorage.setItem('feirax_event',selectedEventId);renderAll()});
+
+/* Dashboard */
+function renderDashboard(){
+  let com=filteredComandas(),des=filteredDespesas();
+  let total=com.reduce((s,c)=>s+c.total,0),pago=com.reduce((s,c)=>s+c.pago,0),aberto=com.reduce((s,c)=>s+c.saldo,0),dTot=des.reduce((s,d)=>s+d.valor,0);
+  let custo=0;com.forEach(c=>c.itens.forEach(it=>{let p=DB.produtos.find(x=>x.nome===it.nome);custo+=(p?p.custo:it.preco*0.5)*it.qtd}));
+  let lucro=total-dTot-custo;
+  document.getElementById('kVendas').textContent=fmt(total);document.getElementById('kQtd').textContent=com.length+' vendas';
+  document.getElementById('kRecebido').textContent=fmt(pago);document.getElementById('kAberto').textContent=fmt(aberto);
+  document.getElementById('kPend').textContent=com.filter(c=>c.saldo>0).length+' comandas pendentes';
+  document.getElementById('kLucro').textContent=fmt(lucro);document.getElementById('kDesp').textContent='Despesas '+fmt(dTot);
+  document.getElementById('heroTotal').textContent=fmt(total);
+
+  let byEv={};DB.eventos.forEach(e=>byEv[e.id]=0);com.forEach(c=>byEv[c.evento_id]=(byEv[c.evento_id]||0)+c.total);
+  let max=Math.max(1,...Object.values(byEv));
+  document.getElementById('chartEventos').innerHTML=DB.eventos.map(e=>`<div style="margin:10px 0"><div class="row"><span>${esc(e.nome)}</span><b>${fmt(byEv[e.id]||0)}</b></div><div class="bar"><i style="width:${(byEv[e.id]||0)/max*100}%"></i></div></div>`).join('')||'<p class="mut">Sem vendas ainda.</p>';
+
+  let mp={};com.forEach(c=>c.itens.forEach(it=>mp[it.nome]=(mp[it.nome]||0)+it.qtd));
+  let top=Object.entries(mp).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  document.getElementById('topProdutos').innerHTML=top.map(([n,q],i)=>`<div class="row" style="padding:10px 0;border-bottom:1px solid var(--line)"><b>${i+1}. ${esc(n)}</b><span class="badge">${q} vendidos</span></div>`).join('')||'<p class="mut">Sem vendas ainda.</p>';
+  document.getElementById('dashComandas').innerHTML=com.slice(0,6).map(c=>`<tr><td>${esc(c.cliente)}</td><td>${esc(DB.eventos.find(e=>e.id===c.evento_id)?.nome||'')}</td><td>${fmt(c.total)}</td><td>${fmt(c.saldo)}</td><td><span class="badge ${c.status==='quitada'?'green':c.status==='parcial'?'amber':'red'}">${c.status}</span></td><td><button class="btn ghost sm" onclick="verComanda('${c.id}')">Ver</button></td></tr>`).join('')||'<tr><td colspan="6">Nenhuma comanda</td></tr>';
+  document.getElementById('estoqueBaixo').innerHTML=DB.produtos.filter(p=>p.estoque<=5).map(p=>`<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line)"><span>⚠️ ${esc(p.nome)} - ${p.estoque} ${p.un}</span><button class="btn sm ghost" onclick="go('produtos',document.querySelector('[data-page=produtos]'))">Repor</button></div>`).join('')||'<p class="mut">Estoque OK ✅</p>';
+  document.getElementById('listaEventosDash').innerHTML=DB.eventos.slice(0,4).map(e=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>${esc(e.nome)}</b> <span class="badge">${e.status}</span><div class="mut">${e.inicio||''} • ${e.local||''}</div></div>`).join('');
+}
+
+/* Eventos */
+function limparModalEvento(){['evId','evNome','evInicio','evFim','evLocal','evDesc'].forEach(i=>document.getElementById(i).value='');document.getElementById('evStatus').value='planejado'}
+function renderEventos(){document.getElementById('listaEventos').innerHTML=DB.eventos.map(e=>{
+  let v=DB.comandas.filter(c=>c.evento_id===e.id).reduce((s,c)=>s+c.total,0);let d=DB.despesas.filter(x=>x.evento_id===e.id).reduce((s,x)=>s+x.valor,0);
+  return `<div class="card"><div class="row"><b>${esc(e.nome)}</b><span class="badge ${e.status==='em andamento'?'green':e.status==='finalizado'?'black':'amber'}">${e.status}</span></div><p class="mut">${e.inicio||''} até ${e.fim||''} • ${esc(e.local||'')} • ${esc(e.desc||'')}</p><p><b>${fmt(v)}</b> vendas • <b>${fmt(d)}</b> despesas • <b>${fmt(v-d)}</b> resultado</p><div class="row"><button class="btn ghost sm" onclick="selecionarEvento('${e.id}')">Selecionar</button><button class="btn sm" onclick="editarEvento('${e.id}')">Editar</button><button class="btn red sm" onclick="excluirEvento('${e.id}')">Excluir</button></div></div>`}).join('')||'<p class="mut">Nenhum evento. Crie o primeiro!</p>'}
+function selecionarEvento(id){selectedEventId=id;localStorage.setItem('feirax_event',id);renderAll();toast('Evento selecionado!')}
+async function salvarEvento(){
+  let nome=document.getElementById('evNome').value.trim();if(!nome)return toast('Informe o nome do evento');
+  let id=document.getElementById('evId').value;
+  let obj={nome,inicio:document.getElementById('evInicio').value,fim:document.getElementById('evFim').value,local:document.getElementById('evLocal').value,desc:document.getElementById('evDesc').value,status:document.getElementById('evStatus').value};
+  if(id){
+    let e=DB.eventos.find(x=>x.id===id);Object.assign(e,obj);
+    if(useSupabase&&currentUser)await sbUpdate('eventos',id,{nome:obj.nome,data_inicio:obj.inicio||null,data_fim:obj.fim||null,local:obj.local,descricao:obj.desc,status:obj.status});
+  } else {
+    let nid=uid();DB.eventos.push({id:nid,...obj});
+    if(useSupabase&&currentUser){
+      let d=await sbInsert('eventos',{nome:obj.nome,data_inicio:obj.inicio||null,data_fim:obj.fim||null,local:obj.local,descricao:obj.desc,status:obj.status});
+      if(d){ DB.eventos.find(x=>x.id===nid).id=d.id; nid=d.id; }
+    }
+    selectedEventId=nid;
+  }
+  closeModal('eventoModal');renderAll();toast('Evento salvo!');
+}
+function editarEvento(id){let e=DB.eventos.find(x=>x.id===id);document.getElementById('evId').value=e.id;document.getElementById('evNome').value=e.nome;document.getElementById('evInicio').value=e.inicio||'';document.getElementById('evFim').value=e.fim||'';document.getElementById('evLocal').value=e.local||'';document.getElementById('evDesc').value=e.desc||'';document.getElementById('evStatus').value=e.status;openModal('eventoModal')}
+async function excluirEvento(id){if(!confirm('Excluir evento e TODOS os dados dele?'))return;DB.eventos=DB.eventos.filter(e=>e.id!==id);DB.produtos=DB.produtos.filter(p=>p.evento_id!==id);DB.comandas=DB.comandas.filter(c=>c.evento_id!==id);DB.despesas=DB.despesas.filter(d=>d.evento_id!==id);if(useSupabase&&currentUser)await sbDelete('eventos',id);renderAll();toast('Evento excluído.')}
+
+/* Produtos */
+function limparModalProduto(){['prId','prNome','prDesc','prPreco','prCusto','prEstoque','prCodigo'].forEach(i=>document.getElementById(i).value='');document.getElementById('prAtivo').value='true'}
+function renderProdutos(){
+  let f=(document.getElementById('fProd').value||'').toLowerCase(),ev=document.getElementById('fProdEvento').value,cat=document.getElementById('fProdCat').value;
+  let list=DB.produtos.filter(p=>(!ev||p.evento_id===ev)&&(!cat||p.cat===cat)&&(!f||p.nome.toLowerCase().includes(f)));
+  document.getElementById('tbProdutos').innerHTML=list.map(p=>`<tr><td><b>${esc(p.nome)}</b><div class="mut">${p.codigo||''} • ${p.desc||''}</div></td><td>${esc(p.cat)}</td><td>${esc(DB.eventos.find(e=>e.id===p.evento_id)?.nome||'')}</td><td>${fmt(p.preco)}</td><td>${fmt(p.custo)}</td><td>${p.estoque<=5?`<span class="badge red">${p.estoque} ${p.un} ⚠️</span>`:p.estoque+' '+p.un}</td><td><span class="badge ${p.ativo?'green':'red'}">${p.ativo?'Ativo':'Inativo'}</span></td><td><button class="btn sm" onclick="editarProduto('${p.id}')">Editar</button> <button class="btn red sm" onclick="excluirProduto('${p.id}')">Excluir</button></td></tr>`).join('')||'<tr><td colspan="8">Nenhum produto</td></tr>';
+}
+async function salvarProduto(){
+  let ev=document.getElementById('prEvento').value,nome=document.getElementById('prNome').value.trim(),preco=+document.getElementById('prPreco').value,estoque=+document.getElementById('prEstoque').value;
+  if(!ev||!nome||!preco)return toast('Preencha evento, nome e preço');
+  let obj={evento_id:ev,nome,cat:document.getElementById('prCat').value,desc:document.getElementById('prDesc').value,preco,custo:+document.getElementById('prCusto').value||0,estoque,un:document.getElementById('prUn').value,codigo:document.getElementById('prCodigo').value,ativo:document.getElementById('prAtivo').value==='true'};
+  let id=document.getElementById('prId').value;
+  if(id){
+    Object.assign(DB.produtos.find(x=>x.id===id),obj);
+    if(useSupabase&&currentUser)await sbUpdate('produtos',id,{evento_id:obj.evento_id,nome:obj.nome,categoria:obj.cat,descricao:obj.desc,preco:obj.preco,custo:obj.custo,estoque:obj.estoque,unidade:obj.un,codigo:obj.codigo,ativo:obj.ativo});
+  } else {
+    let nid=uid();DB.produtos.push({id:nid,...obj});
+    if(useSupabase&&currentUser){
+      let d=await sbInsert('produtos',{evento_id:obj.evento_id,nome:obj.nome,categoria:obj.cat,descricao:obj.desc,preco:obj.preco,custo:obj.custo,estoque:obj.estoque,unidade:obj.un,codigo:obj.codigo,ativo:obj.ativo});
+      if(d)DB.produtos.find(x=>x.id===nid).id=d.id;
+    }
+  }
+  closeModal('produtoModal');renderAll();toast('Produto salvo!');
+}
+function editarProduto(id){let p=DB.produtos.find(x=>x.id===id);document.getElementById('prId').value=p.id;refreshSelects();document.getElementById('prEvento').value=p.evento_id;document.getElementById('prNome').value=p.nome;document.getElementById('prCat').value=p.cat;document.getElementById('prDesc').value=p.desc||'';document.getElementById('prPreco').value=p.preco;document.getElementById('prCusto').value=p.custo;document.getElementById('prEstoque').value=p.estoque;document.getElementById('prUn').value=p.un;document.getElementById('prCodigo').value=p.codigo||'';document.getElementById('prAtivo').value=String(p.ativo);openModal('produtoModal')}
+async function excluirProduto(id){if(!confirm('Excluir produto?'))return;DB.produtos=DB.produtos.filter(p=>p.id!==id);if(useSupabase&&currentUser)await sbDelete('produtos',id);renderAll()}
+
+/* Clientes */
+function limparModalCliente(){['clId','clNome','clFone','clEmail','clObs'].forEach(i=>document.getElementById(i).value='')}
+function renderClientes(){document.getElementById('listaClientes').innerHTML=DB.clientes.map(c=>{let com=DB.comandas.filter(x=>x.cliente_id===c.id);let tot=com.reduce((s,x)=>s+x.total,0),pend=com.reduce((s,x)=>s+x.saldo,0);return `<div class="card"><b>${esc(c.nome)}</b><p class="mut">${esc(c.fone||'')} • ${esc(c.email||'')} • ${esc(c.obs||'')}</p><p><b>${fmt(tot)}</b> gasto • <b style="color:var(--amber)">${fmt(pend)}</b> pendente • ${com.length} comandas</p><div class="row"><button class="btn sm" onclick="verCliente('${c.id}')">Ver Histórico</button><button class="btn ghost sm" onclick="editarCliente('${c.id}')">Editar</button><button class="btn red sm" onclick="excluirCliente('${c.id}')">Excluir</button></div></div>`}).join('')||'<p class="mut">Nenhum cliente ainda.</p>'}
+async function salvarCliente(){
+  let nome=document.getElementById('clNome').value.trim();if(!nome)return toast('Informe o nome');
+  let obj={nome,fone:document.getElementById('clFone').value,email:document.getElementById('clEmail').value,obs:document.getElementById('clObs').value};
+  let id=document.getElementById('clId').value;
+  if(id){
+    Object.assign(DB.clientes.find(x=>x.id===id),obj);
+    if(useSupabase&&currentUser)await sbUpdate('clientes',id,{nome:obj.nome,telefone:obj.fone,email:obj.email,observacoes:obj.obs});
+  } else {
+    let nid=uid();DB.clientes.push({id:nid,...obj});
+    if(useSupabase&&currentUser){
+      let d=await sbInsert('clientes',{nome:obj.nome,telefone:obj.fone,email:obj.email,observacoes:obj.obs});
+      if(d)DB.clientes.find(x=>x.id===nid).id=d.id;
+    }
+  }
+  closeModal('clienteModal');renderAll();toast('Cliente salvo!');
+}
+function editarCliente(id){let c=DB.clientes.find(x=>x.id===id);document.getElementById('clId').value=c.id;document.getElementById('clNome').value=c.nome;document.getElementById('clFone').value=c.fone||'';document.getElementById('clEmail').value=c.email||'';document.getElementById('clObs').value=c.obs||'';openModal('clienteModal')}
+async function excluirCliente(id){if(!confirm('Excluir cliente?'))return;DB.clientes=DB.clientes.filter(c=>c.id!==id);if(useSupabase&&currentUser)await sbDelete('clientes',id);renderAll()}
+function verCliente(id){let c=DB.clientes.find(x=>x.id===id);let com=DB.comandas.filter(x=>x.cliente_id===id);document.getElementById('detalheConteudo').innerHTML=`<h3>👤 ${esc(c.nome)}</h3><p class="mut">${esc(c.fone||'')} • ${esc(c.email||'')}</p>${com.map(x=>`<div style="padding:10px;border:1px solid var(--line);border-radius:12px;margin:8px 0"><b>${x.codigo}</b> • ${x.data} • ${fmt(x.total)} • Saldo ${fmt(x.saldo)} • ${x.status}<br><span class="mut">${x.itens.map(i=>i.qtd+'x '+i.nome).join(', ')}</span></div>`).join('')||'<p class="mut">Sem compras ainda.</p>'}`;openModal('detalheModal')}
+
+/* Despesas */
+function renderDespesas(){document.getElementById('tbDespesas').innerHTML=DB.despesas.map(d=>`<tr><td><b>${esc(d.nome)}</b><div class="mut">${esc(d.desc||'')}</div></td><td>${esc(DB.eventos.find(e=>e.id===d.evento_id)?.nome||'')}</td><td>${esc(d.cat)}</td><td>${d.data}</td><td>${fmt(d.valor)}</td><td><button class="btn red sm" onclick="excluirDespesa('${d.id}')">Excluir</button></td></tr>`).join('')||'<tr><td colspan="6">Nenhuma despesa</td></tr>'}
+async function salvarDespesa(){
+  let ev=document.getElementById('deEvento').value,nome=document.getElementById('deNome').value.trim(),valor=+document.getElementById('deValor').value;
+  if(!ev||!nome||!valor)return toast('Preencha evento, nome e valor');
+  let obj={evento_id:ev,nome,cat:document.getElementById('deCat').value,valor,data:document.getElementById('deData').value||today(),desc:document.getElementById('deDesc').value};
+  let nid=uid();DB.despesas.push({id:nid,...obj});
+  if(useSupabase&&currentUser){
+    let d=await sbInsert('despesas',{evento_id:obj.evento_id,nome:obj.nome,categoria:obj.cat,valor:obj.valor,data:obj.data,descricao:obj.desc});
+    if(d)DB.despesas.find(x=>x.id===nid).id=d.id;
+  }
+  closeModal('despesaModal');renderAll();toast('Despesa salva!');
+}
+async function excluirDespesa(id){if(!confirm('Excluir despesa?'))return;DB.despesas=DB.despesas.filter(d=>d.id!==id);if(useSupabase&&currentUser)await sbDelete('despesas',id);renderAll()}
+
+/* PDV */
+function renderPDV(){
+  refreshSelects();
+  let evId=document.getElementById('pdvEvento').value;selectedEventId=evId;localStorage.setItem('feirax_event',evId);
+  let busca=(document.getElementById('pdvBusca').value||'').toLowerCase(),cat=document.getElementById('pdvCat').value;
+  let list=DB.produtos.filter(p=>p.evento_id===evId&&p.ativo&&(!cat||p.cat===cat)&&(!busca||p.nome.toLowerCase().includes(busca)));
+  document.getElementById('pdvProdutos').innerHTML=list.map(p=>{let q=carrinho.find(c=>c.produto_id===p.id)?.qtd||0;return `<div class="prodCard ${q?'selected':''}" onclick="addCarrinho('${p.id}')"><b>${esc(p.nome)}</b><div class="mut">${p.cat} • Estoque: ${p.estoque}</div><div style="margin-top:8px"><b style="font-size:18px">${fmt(p.preco)}</b> <span class="mut">/ ${p.un}</span></div>${q?`<span class="badge">No carrinho: ${q}</span>`:''}</div>`}).join('')||'<p class="mut">Sem produtos neste evento. Cadastre produtos para este evento.</p>';
+  document.getElementById('pdvStatus').textContent=DB.eventos.find(e=>e.id===evId)?.nome||'Selecione o evento';
+  renderCarrinho();
+}
+function addCarrinho(pid){let p=DB.produtos.find(x=>x.id===pid);if(!p)return;let item=carrinho.find(c=>c.produto_id===pid);if(item){if(item.qtd>=p.estoque)return toast('Estoque insuficiente!');item.qtd++}else{if(p.estoque<=0)return toast('Sem estoque!');carrinho.push({produto_id:pid,nome:p.nome,preco:p.preco,qtd:1})}renderCarrinho();renderPDV()}
+function renderCarrinho(){let sub=carrinho.reduce((s,i)=>s+i.preco*i.qtd,0);let desc=+document.getElementById('pdvDesconto').value||0;let tot=Math.max(0,sub-desc);
+  document.getElementById('carrinho').innerHTML=carrinho.map((it,idx)=>`<div class="row" style="padding:10px 0;border-bottom:1px solid var(--line)"><span><b>${esc(it.nome)}</b><br><span class="mut">${fmt(it.preco)} cada</span></span><span><button class="btn ghost sm" onclick="altQtd(${idx},-1)">-</button> ${it.qtd} <button class="btn ghost sm" onclick="altQtd(${idx},1)">+</button></span><b>${fmt(it.preco*it.qtd)}</b><button class="btn red sm" onclick="remItem(${idx})">×</button></div>`).join('')||'<p class="mut">Carrinho vazio. Clique em um produto.</p>';
+  document.getElementById('pdvSub').textContent=fmt(sub);document.getElementById('pdvDescTxt').textContent=fmt(desc);document.getElementById('pdvTotal').textContent=fmt(tot);
+  document.getElementById('pdvPago').value=tot.toFixed(2);
+}
+function altQtd(i,d){carrinho[i].qtd+=d;let p=DB.produtos.find(x=>x.id===carrinho[i].produto_id);if(carrinho[i].qtd<=0)carrinho.splice(i,1);else if(carrinho[i].qtd>p.estoque){carrinho[i].qtd=p.estoque;toast('Estoque máximo!')}renderCarrinho();renderPDV()}
+function remItem(i){carrinho.splice(i,1);renderCarrinho();renderPDV()}
+function limparCarrinho(){carrinho=[];renderCarrinho();renderPDV()}
+async function finalizarVenda(pagarAgora){
+  let evId=document.getElementById('pdvEvento').value;if(!evId)return toast('Selecione o evento!');if(!carrinho.length)return toast('Carrinho vazio!');
+  let clienteId=document.getElementById('pdvCliente').value;let cliente=DB.clientes.find(c=>c.id===clienteId);let clienteNome=cliente?cliente.nome:'Avulso';
+  let sub=carrinho.reduce((s,i)=>s+i.preco*i.qtd,0),desc=+document.getElementById('pdvDesconto').value||0,total=Math.max(0,sub-desc);
+  let pago=parseFloat(document.getElementById('pdvPago').value)||0;let forma=document.getElementById('pdvForma').value;
+  if(!pagarAgora){pago=0;forma='Fiado / Comanda';if(!clienteId)return toast('Para deixar em aberto, selecione o cliente!')}
+  if(pago>total)pago=total;
+  for(let it of carrinho){let p=DB.produtos.find(x=>x.id===it.produto_id);if(it.qtd>p.estoque)return toast('Estoque insuficiente para '+p.nome)}
+  let codigo='CMD-'+String(DB.comandas.length+1).padStart(3,'0');
+  let saldo=total-pago;let status=saldo<=0?'quitada':pago>0?'parcial':'aberta';
+  let com={id:uid(),evento_id:evId,cliente_id:clienteId||null,cliente:clienteNome,codigo,data:today(),itens:carrinho.map(c=>({nome:c.nome,qtd:c.qtd,preco:c.preco})),total,pago,saldo,status,forma,desconto:desc};
+  DB.comandas.unshift(com);
+  if(pago>0)DB.pagamentos.unshift({id:uid(),comanda_id:com.id,valor:pago,forma,data:today()});
+  for(let it of carrinho){let p=DB.produtos.find(x=>x.id===it.produto_id);p.estoque-=it.qtd;if(useSupabase&&currentUser)await sbUpdate('produtos',p.id,{estoque:p.estoque})}
+  if(useSupabase&&currentUser){
+    let d=await sbInsert('comandas',{evento_id:evId,cliente_id:clienteId||null,cliente_nome:clienteNome,codigo,data:today(),itens:com.itens,total,pago,saldo,status,forma,desconto:desc});
+    if(d)com.id=d.id;
+    if(pago>0)await sbInsert('pagamentos',{comanda_id:com.id,valor:pago,forma,data:today()});
+  }
+  carrinho=[];document.getElementById('pdvDesconto').value=0;document.getElementById('pdvPago').value=0;
+  renderAll();toast(status==='quitada'?'✅ Venda finalizada e quitada!':`🧾 Comanda ${codigo} salva! Saldo pendente ${fmt(saldo)}`);go('comandas',document.querySelector('[data-page=comandas]'));
+}
+
+/* Comandas */
+function renderComandas(){
+  refreshSelects();
+  let f=(document.getElementById('fComanda').value||'').toLowerCase(),st=document.getElementById('fComandaStatus').value,ev=document.getElementById('fComandaEvento').value;
+  let list=DB.comandas.filter(c=>(!ev||c.evento_id===ev)&&(!st||c.status===st)&&(!f||c.cliente.toLowerCase().includes(f)||c.codigo.toLowerCase().includes(f)));
+  document.getElementById('tbComandas').innerHTML=list.map(c=>`<tr><td><b>${c.codigo}</b></td><td>${esc(c.cliente)}</td><td>${esc(DB.eventos.find(e=>e.id===c.evento_id)?.nome||'')}</td><td>${c.data}</td><td>${fmt(c.total)}</td><td>${fmt(c.pago)}</td><td><b>${fmt(c.saldo)}</b></td><td><span class="badge ${c.status==='quitada'?'green':c.status==='parcial'?'amber':'red'}">${c.status}</span></td><td><button class="btn ghost sm" onclick="verComanda('${c.id}')">Ver / Pagar</button></td></tr>`).join('')||'<tr><td colspan="9">Nenhuma comanda</td></tr>';
+  document.getElementById('pagComanda').innerHTML=DB.comandas.filter(c=>c.saldo>0).map(c=>`<option value="${c.id}">${c.codigo} - ${esc(c.cliente)} - Saldo ${fmt(c.saldo)}</option>`).join('')||'<option value="">Nenhuma pendente</option>';
+}
+function verComanda(id){let c=DB.comandas.find(x=>x.id===id);let pags=DB.pagamentos.filter(p=>p.comanda_id===id);document.getElementById('detalheConteudo').innerHTML=`<h3>🧾 ${c.codigo} - ${esc(c.cliente)}</h3><p class="mut">${DB.eventos.find(e=>e.id===c.evento_id)?.nome||''} • ${c.data} • ${c.forma}</p>${c.itens.map(i=>`<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line)"><span>${i.qtd}x ${esc(i.nome)}</span><b>${fmt(i.preco*i.qtd)}</b></div>`).join('')}<div style="margin-top:12px;background:var(--blueL);padding:12px;border-radius:12px"><div class="row"><span>Total</span><b>${fmt(c.total)}</b></div><div class="row"><span>Pago</span><b>${fmt(c.pago)}</b></div><div class="row"><span>Saldo</span><b>${fmt(c.saldo)}</b></div></div><h4>Histórico de Pagamentos</h4>${pags.map(p=>`<div class="mut">${p.data} - ${fmt(p.valor)} via ${p.forma}</div>`).join('')||'<p class="mut">Nenhum pagamento ainda.</p>'}<div class="row" style="margin-top:12px"><input type="number" id="detPagValor" placeholder="Valor a receber"><button class="btn green" onclick="pagarDetalhe('${c.id}')">Receber Agora</button></div>`;openModal('detalheModal')}
+async function pagarDetalhe(id){let v=+document.getElementById('detPagValor').value;if(!v)return toast('Informe o valor');await aplicarPagamento(id,v,'Pix');closeModal('detalheModal');renderAll()}
+async function registrarPagamento(){let id=document.getElementById('pagComanda').value,v=+document.getElementById('pagValor').value,forma=document.getElementById('pagForma').value;if(!id||!v)return toast('Selecione comanda e valor');await aplicarPagamento(id,v,forma);renderAll()}
+async function aplicarPagamento(comandaId,valor,forma){
+  let c=DB.comandas.find(x=>x.id===comandaId);if(valor>c.saldo)valor=c.saldo;c.pago+=valor;c.saldo-=valor;c.status=c.saldo<=0?'quitada':'parcial';
+  DB.pagamentos.unshift({id:uid(),comanda_id:comandaId,valor,forma,data:today()});
+  if(useSupabase&&currentUser){await sbUpdate('comandas',comandaId,{pago:c.pago,saldo:c.saldo,status:c.status});await sbInsert('pagamentos',{comanda_id:comandaId,valor,forma,data:today()})}
+  toast(`✅ Recebido ${fmt(valor)}! Saldo agora ${fmt(c.saldo)}`);document.getElementById('pagValor').value='';
+}
+
+/* Relatórios */
+function renderRelatorios(){
+  refreshSelects();
+  let evId=document.getElementById('relEvento').value;let com=DB.comandas.filter(c=>!evId||c.evento_id===evId);let des=DB.despesas.filter(d=>!evId||d.evento_id===evId);
+  let total=com.reduce((s,c)=>s+c.total,0),pago=com.reduce((s,c)=>s+c.pago,0),pend=com.reduce((s,c)=>s+c.saldo,0),dTot=des.reduce((s,d)=>s+d.valor,0);
+  let custo=0,qtd=0;com.forEach(c=>c.itens.forEach(it=>{let p=DB.produtos.find(x=>x.nome===it.nome);custo+=(p?p.custo:it.preco*0.5)*it.qtd;qtd+=it.qtd}));
+  let lucro=total-dTot-custo;
+  let mp={};com.forEach(c=>c.itens.forEach(it=>mp[it.nome]=(mp[it.nome]||0)+it.qtd));let top=Object.entries(mp).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]+' ('+x[1]+')').join(', ')||'-';
+  document.getElementById('relConteudo').innerHTML=`<div class="grid g4"><div class="card"><div class="mut">Faturamento</div><div class="big">${fmt(total)}</div></div><div class="card"><div class="mut">Recebido / Pendente</div><div class="big" style="font-size:22px">${fmt(pago)} / ${fmt(pend)}</div></div><div class="card"><div class="mut">Despesas / Custo</div><div class="big" style="font-size:22px">${fmt(dTot)} / ${fmt(custo)}</div></div><div class="card"><div class="mut">Lucro Estimado</div><div class="big" style="color:${lucro>=0?'var(--green)':'var(--red)'}">${fmt(lucro)}</div></div></div><p class="mut" style="margin-top:10px">${qtd} produtos vendidos • ${com.length} vendas • ${com.filter(c=>c.saldo>0).length} abertas • Top: ${top}</p>`;
+  document.getElementById('tbRelVendas').innerHTML=com.map(c=>`<tr><td>${c.data}</td><td>${esc(c.cliente)}</td><td>${c.itens.map(i=>i.qtd+'x '+i.nome).join(', ')}</td><td>${fmt(c.total)}</td><td>${fmt(c.pago)}</td><td>${fmt(c.saldo)}</td><td><span class="badge ${c.status==='quitada'?'green':c.status==='parcial'?'amber':'red'}">${c.status}</span></td></tr>`).join('')||'<tr><td colspan="7">Sem vendas</td></tr>';
+}
+function exportCSV(){let evId=document.getElementById('relEvento').value;let com=DB.comandas.filter(c=>!evId||c.evento_id===evId);let csv='Data,Cliente,Codigo,Total,Pago,Saldo,Status\n'+com.map(c=>`${c.data},"${c.cliente}",${c.codigo},${c.total},${c.pago},${c.saldo},${c.status}`).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='feirax-relatorio.csv';a.click();toast('CSV exportado!')}
+
+/* Backup */
+function exportJSON(){let blob=new Blob([JSON.stringify(DB,null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='feirax-backup-'+today()+'.json';a.click();toast('Backup baixado!')}
+async function importJSON(){let f=document.getElementById('importFile').files[0];if(!f)return toast('Escolha um arquivo JSON');let txt=await f.text();try{let data=JSON.parse(txt);if(!data.eventos||!data.produtos||!data.comandas)return toast('Arquivo inválido!');if(!confirm('Restaurar backup? Isso vai substituir os dados atuais.'))return;DB=data;renderAll();toast('Backup restaurado!')}catch(e){toast('Erro ao importar: '+e.message)}}
+
+/* Init */
+document.getElementById('cfgUrl').value=localStorage.getItem('feirax_url')||'';
+document.getElementById('cfgKey').value=localStorage.getItem('feirax_key')||'';
+initSupabase();
+if(!useSupabase){ seedDemo(); renderAll(); }
+</script>
+</body>
+</html>
